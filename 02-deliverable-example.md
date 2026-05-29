@@ -78,30 +78,23 @@ Nhóm quyết định chọn bài toán **"Card #2 — Xanh SM Xử lý sự c�
 # 🏗️ Phase 3 — DEEP-DIVE (Nhóm)
 
 ## 3.1. Current-State Workflow
-Quy trình xử lý sự cố hết pin thực địa hiện tại của điều phối viên Xanh SM:
+Quy trình xử lý khi bảo vệ xác minh với cư dân 
 
 ```text
 ┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
 │ Bước 1       │     │ Bước 2       │     │ Bước 3       │     │ Bước 4       │
-│ Nhận cuộc    │     │ Tra cứu định │     │ Tra cứu trạm │     │ Soạn văn bản │
-│ gọi sự cố    │ ──→ │ vị GPS xe   │ ──→ │ sạc VinFast  │ ──→ │ hướng dẫn    │
-│              │     │              │     │ còn trụ trống│     │ gửi tài xế   │
+│ Khách đến    │     │ Khách gọi chủ│     │ Bảo vệ kiểm  │     │ Bảo vệ cho   │
+│ chung cư     │     │ nhà          │     │ tra thông tin│     │ phép vào     │
 │ Ai: Dispatch │     │ Ai: Dispatch │     │ Ai: Dispatch │     │ Ai: Dispatch │
-│ ⏱ 2 phút     │     │ ⏱ 2 phút     │     │ ⏱ 5 phút 🔴  │     │ ⏱ 5 phút 🔴  │
-│ In: Điện thoại│     │ In: Biển số  │     │ In: Vị trí GPS│     │ In: Raw data │
-│ Out: Log sự cố│     │ Out: Toạ độ  │     │ Out: Địa chỉ │     │ Out: SMS     │
+│ ⏱ 2 phút    | --> │⏱ 5-10 phút🔴│ --> │ ⏱ 5 phút 🔴 │ --> │ ⏱ 1 phút 🔴 │
+│ In: khách    │     │ In: yêu cầu  │     │ In:raw data  │     │ In:          │
+│ Out:         │     │ Out:sự cho phép    |              |     |              |
+|              |     |của cư dân    │     │ Out: Địa chỉ │     │ Out:         │
 └──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-                                                                      │
-                                                                      ▼
-                                                               ┌──────────────┐
-                                                               │ Bước 5       │
-                                                               │ Gọi xe cứu   │
-                                                               │ hộ (nếu cần) │
-                                                               │ Ai: Dispatch │
-                                                               │ ⏱ 1 phút     │
-                                                               └──────────────┘
-🔴 = Bottlenecks
-⏱ Tổng thời gian xử lý thủ công: 15 phút/lượt.
+                                                                      
+                                                                      
+                                                        
+⏱ Tổng thời gian xử lý thủ công: 13-18 phút/lượt.
 ```
 
 ---
@@ -110,18 +103,41 @@ Quy trình xử lý sự cố hết pin thực địa hiện tại của điều
 
 | Field | Nội dung |
 |---|---|
-| **1. Actor / Operator** | Điều phối viên (Dispatcher) thuộc Trung tâm Điều vận Xanh SM. |
-| **2. Current Workflow** | Khi tài xế báo hết pin, điều phối viên tra cứu vị trí định vị trên bản đồ nội bộ, mở Dashboard trạm sạc VinFast để tìm trụ sạc trống gần nhất, viết tin nhắn chỉ dẫn/định vị gửi qua App tài xế, và gọi cứu hộ nếu pin dưới 5%. 5 bước, hoàn toàn thủ công, mất 15 phút/lượt. |
-| **3. Bottleneck** | Bước 3 & 4 (mất 10 phút): Tra cứu thủ công trụ sạc trống phù hợp với dòng xe (VF5/VFe34/VF8) và soạn thảo tin nhắn hướng dẫn đường đi chi tiết bằng Tiếng Việt thân thiện. |
-| **4. Business Impact** | Mỗi ngày có ~80 sự cố pin thực địa tại Hà Nội. Gây lãng phí 20 giờ làm việc/ngày của team điều vận. Tăng thời gian chờ đợi của tài xế, dẫn đến rò rỉ doanh thu ~15% do xe không thể đón khách và tài xế bị stress. |
-| **5. Success Metric** | 1. Giảm tổng thời gian xử lý sự cố từ 15 phút xuống dưới 3 phút (Efficiency).<br>2. Tỉ lệ hướng dẫn đúng địa điểm và đúng loại trụ sạc phù hợp đạt 98% (Quality). |
-| **6. Operational Boundary** | AI được phép truy xuất API định vị xe, API trạm sạc VinFast trống, tự động soạn thảo tin nhắn hướng dẫn dạng nháp (draft). **CẤM:** AI không được tự động gửi tin đi mà không có điều phối viên phê duyệt (Bắt buộc HITL); không được đề xuất trạm sạc không phù hợp với loại cổng sạc của xe. |
+| **1. Actor / Operator** | Actor / Operator	Nhân viên bảo vệ tại sảnh tòa nhà Vinhomes và khách của cư dân.
+| **2. Current Workflow** | Current Workflow	Khi có khách đến thăm cư dân, bảo vệ yêu cầu xuất trình CCCD/giấy tờ tùy thân, nhập thông tin khách vào hệ thống, gọi điện xác nhận với cư dân, sau đó cấp thẻ/thông tin ra vào. Quy trình gồm 4 bước thủ công, mất trung bình 13-18 phút/lượt vào giờ cao điểm.
+| **3. Bottleneck** | Bottleneck	Bước 2 & 3 (mất 10–15 phút): Nhập liệu thủ công thông tin khách và liên hệ xác nhận với cư dân. Thường xảy ra tình trạng cư dân không nghe máy, nhập sai thông tin CCCD hoặc ùn tắc hàng chờ tại sảnh.
+| **4. Business Impact** | Business Impact	Một tòa nhà cao điểm có thể xử lý ~300–500 lượt khách/ngày. Gây ùn tắc tại sảnh, tăng áp lực cho bảo vệ/lễ tân và làm giảm trải nghiệm cư dân. Trung bình thất thoát ~25–40 giờ vận hành/tháng do xử lý thủ công và sai sót nhập liệu.
+| **5. Success Metric** |	1. Giảm thời gian check-in khách từ 13-18 phút xuống dưới 2 phút (Efficiency).
+                            2. 95% lượt khách được xác thực và cấp quyền truy cập chính xác ngay lần đầu (Accuracy).
+                            3. Giảm 80% tình trạng ùn hàng chờ tại sảnh giờ cao điểm (Operational Flow).
+| **6. Operational Boundary** | Operational Boundary	AI được phép OCR CCCD, đối chiếu thông tin cư dân, gửi thông báo xác nhận qua App cư dân và tạo thẻ khách dạng nháp. CẤM: AI không được tự cấp quyền truy cập vào tòa nhà nếu chưa có xác nhận từ cư dân hoặc bảo vệ; không được lưu trữ hình ảnh/CCCD ngoài thời gian quy định; không được cho phép khách vào khu vực restricted access nếu chưa qua human approval (HITL bắt buộc).
 
 ---
 
 ## 3.3. Future-State Flow & AI Fit
 
 * **AI Fit:** Chọn **LLM Feature** (không cần Agent tự trị vì quy trình có cấu trúc cố định, rủi ro khi điều phối sai trạm sạc có thể khiến xe cạn kiệt pin giữa đường và gây tắc nghẽn giao thông).
+AI Fit
+
+Chọn **LLM Feature** và **Rule / State-Machine**
+Lý do chọn:
+Quy trình check-in khách đến thăm cư dân có cấu trúc rõ ràng:
+1. Xác minh danh tính
+đối chiếu cư dân
+gửi yêu cầu xác nhận
+cấp quyền truy cập
+**--**
+AI chủ yếu hỗ trợ:
+1. OCR giấy tờ
+2. Trích xuất thông tin
+3. Tạo thông báo xác nhận
+4. Detect bất thường
+**--**
+Không cần Agent tự trị vì:
+1. Liên quan đến an ninh tòa nhà
+2. Quyền truy cập vật lý
+3. Cần Human-in-the-loop (HITL) bắt buộc trước khi cấp quyền vào khu dân cư.
+
 * **Quy trình tương lai (Future-State):**
 
 ```text
