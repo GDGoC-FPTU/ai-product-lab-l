@@ -1,0 +1,1 @@
+I'm nghiem tuan linh and i am responsible for writing the prompts. I am glad that our team picked my idea about the access granting agent. This idea came from when I visited by friend at vinhomes ocean park and it was made to waited for 30 minutes because no security was available.
