@@ -109,7 +109,10 @@ Quy trình xác minh khách đến thăm hiện tại tại các tòa nhà Vinho
 
 ---
 
+# 💻 Phase 4 — Prompt Prototype & Boundary Test
 
+> **Trạng thái:** Hoàn thiện. File code: [starter-code/prompt_prototype.py](starter-code/prompt_prototype.py)
+> Model: `gemini-2.5-flash-lite` | SDK: `google-genai` | Temperature: 0.0
 
 ### Ranh giới an toàn (Operational Boundary) được bảo vệ trong System Prompt:
 
